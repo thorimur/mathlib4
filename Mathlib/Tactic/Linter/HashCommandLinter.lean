@@ -57,8 +57,11 @@ partial def withSetOptionIn' (cmd : CommandElab) : CommandElab := fun stx => do
   else
     cmd stx
 
-/-- `allowed_commands` is the `HashSet` of `#`-commands that are allowed in 'Mathlib'. -/
-abbrev allowed_commands : Std.HashSet String := { "#adaptation_note" }
+/-- `allowedCommands` is the `HashSet` of `#`-commands that are allowed in Mathlib. -/
+abbrev allowedCommands : Std.HashSet String := {
+  "#adaptation_note",
+  -- `#min_imports` is always noisy, but only logs its message at the end of the file
+  "#min_imports" }
 
 /-- Checks that no command beginning with `#` is present in 'Mathlib',
 except for the ones in `allowed_commands`.
@@ -74,8 +77,8 @@ def hashCommandLinter : Linter where run := withSetOptionIn' fun stx => do
   then
     if let some sa := stx.getHead? then
       let a := sa.getAtomVal
-      if (a.front == '#' && ! allowed_commands.contains a) then
-        let msg := m!"`#`-commands, such as '{a}', are not allowed in 'Mathlib'"
+      if a.startsWith '#' && !allowedCommands.contains a then
+        let msg := m!"`#`-commands, such as `{a}`, are not allowed in `Mathlib`"
         if warningAsError.get (← getOptions) then
           logInfoAt sa (msg ++ " [linter.hashCommand]")
         else Linter.logLint linter.hashCommand sa msg
